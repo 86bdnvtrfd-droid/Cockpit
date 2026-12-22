@@ -275,12 +275,14 @@ html.solid .top::before{background:var(--bg);-webkit-backdrop-filter:none;backdr
 @media(prefers-contrast:more){:root{--gl-bg:rgba(28,28,32,.94);--gl-bd:rgba(255,255,255,.42);--gl-sheet:#18181b;--gl-sheet-full:#18181b}.bnav button.on,.seg button.on{outline:1px solid rgba(255,255,255,.5)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--gl-bg:#1c1c1f;--gl-sheet:#18181b}}
+html.priv input[inputmode=decimal],html.priv input[type=number]{-webkit-text-security:disc}
+#eyeb.on{color:var(--ac)}
 </style>
 </head>
 <body>
-<aside class="side"><div class="brand"><i></i>Cockpit</div><div id="snav"></div><div class="foot">v10 · Données stockées sur cet appareil</div></aside>
+<aside class="side"><div class="brand"><i></i>Cockpit</div><div id="snav"></div><div class="foot">v11 · Données stockées sur cet appareil</div></aside>
 <div class="main">
- <header class="top"><div class="top-r1"><h1 id="ttl">Dashboard</h1><div class="acts"><button class="btn g ic svb" id="svb" aria-label="Sauvegarder" onclick="exportJ()"></button><div class="addw"><button class="btn" id="addb" aria-label="Ajouter" aria-haspopup="menu" onclick="toggleAdd(event)"><span id="opi"></span><span class="lb">Ajouter</span></button><div class="addm" id="addm"><button onclick="addGo('op')">Nouvelle opération</button><button onclick="addGo('sup')">Nouveau support</button><button onclick="addGo('nl')">Dicter ou écrire des opérations</button><button onclick="addGo('imp')">Importer avec une IA</button></div></div></div></div><div class="seg" id="seg"></div></header>
+ <header class="top"><div class="top-r1"><h1 id="ttl">Dashboard</h1><div class="acts"><button class="btn g ic" id="eyeb" onclick="togglePriv()"></button><button class="btn g ic svb" id="svb" aria-label="Sauvegarder" onclick="exportJ()"></button><div class="addw"><button class="btn" id="addb" aria-label="Ajouter" aria-haspopup="menu" onclick="toggleAdd(event)"><span id="opi"></span><span class="lb">Ajouter</span></button><div class="addm" id="addm"><button onclick="addGo('op')">Nouvelle opération</button><button onclick="addGo('sup')">Nouveau support</button><button onclick="addGo('nl')">Dicter ou écrire des opérations</button><button onclick="addGo('imp')">Importer avec une IA</button></div></div></div></div><div class="seg" id="seg"></div></header>
  <div class="content" id="app"></div>
 </div>
 <nav class="bnav" id="bnav" aria-label="Navigation principale"></nav>
@@ -385,11 +387,13 @@ function av(name,tk,color,ctx,sz){const k=assetKind(name,tk,ctx),ic={crypto:'coi
  return `<div class="av" style="background:${color}26;color:${color}${sz?`;width:${sz}px;height:${sz}px`:''}">${ic?ico(ic,sz?18:20):esc(ini(name))}${url?`<img src="${url}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.style.opacity=1" onerror="this.remove()">`:''}</div>`}
 /* ============ Utilitaires ============ */
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const eur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(Number.isFinite(n)?n:0);
+var PRIV=false;try{PRIV=!!JSON.parse(localStorage.getItem('cockpit-epargne-ui')||'{}').priv}catch(e){}
+const MASK='•••••';
+const eur=n=>PRIV?MASK+' €':new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(Number.isFinite(n)?n:0);
 const seur=n=>(n>=0?'+':'−')+eur(Math.abs(n));
 const pc=n=>n==null||!Number.isFinite(n)?'—':(n*100).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %';
 const spc=n=>n==null||!Number.isFinite(n)?'—':(n>=0?'+':'−')+(Math.abs(n)*100).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %';
-const fmtK=n=>Math.abs(n)>=1e6?(n/1e6).toLocaleString('fr-FR',{maximumFractionDigits:1})+' M€':Math.round(n/1000)+' k€';
+const fmtK=n=>PRIV?'•••':Math.abs(n)>=1e6?(n/1e6).toLocaleString('fr-FR',{maximumFractionDigits:1})+' M€':Math.round(n/1000)+' k€';
 const num=v=>{const n=parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return isNaN(n)?0:n};
 const monthKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
 const monthLabel=k=>{const[y,m]=k.split('-');return new Date(y,m-1,1).toLocaleDateString('fr-FR',{month:'short',year:'numeric'})};
@@ -489,7 +493,7 @@ document.addEventListener('click',()=>{const m=document.getElementById('addm');i
 function addGo(k){document.getElementById('addm').classList.remove('o');if(k==='op')openOp();else if(k==='sup')openSupNew();else if(k==='nl')openNL();else go('set','imp')}
 function render(){
  syncPID();updSave();
- document.getElementById('opi').innerHTML=ico('plus',18);
+ document.getElementById('opi').innerHTML=ico('plus',18);updEye();
  document.getElementById('ttl').textContent=(TABS.find(t=>t[0]===tab)||TABS[0])[1];
  const sg=document.getElementById('seg'),two=PID.length>1;sg.style.display=two?'':'none';
  sg.innerHTML=two?[['all','Couple'],...PID.map(i=>[i,pn(i)])].map(([k,l])=>`<button class="${view===k?'on':''}" onclick="setView('${k}')">${esc(l)}</button>`).join(''):'';
@@ -499,6 +503,7 @@ function render(){
  document.getElementById('app').innerHTML=h+({dash,enc,ins,set:reg})[tab]();
  if(tab==='dash')requestAnimationFrame(()=>{drawChart();bindChart()});
  if(tab==='set'&&sub==='imp')bindDrop();
+ privMask(document.getElementById('app'));
  if(!S.accounts.length&&!S.onb&&!sh){S.onb=true;save();openOnb()}
 }
 function go(t,s){tab=t;if(s)sub=s;document.body.classList.remove('tb-min');render();window.scrollTo(0,0)}
@@ -920,6 +925,23 @@ function uiCard(){const sol=UI.glass==='solid';
  <div class="chips" style="margin-top:12px"><button class="chip ${!sol?'on':''}" onclick="setGlass('glass')">Verre</button><button class="chip ${sol?'on':''}" onclick="setGlass('solid')">Opaque</button></div>
  <p class="sm" style="margin-top:10px">« Opaque » améliore la lisibilité. Les réglages d'accessibilité de l'appareil (Réduire la transparence, Augmenter le contraste, Réduire les animations) sont aussi respectés. Ce choix reste sur cet appareil.</p></div>`}
 
+/* ============ Montants masqués (bouton œil) ============ */
+ICONS.eye='<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>';
+ICONS.eyeoff='<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>';
+const PRIVRE=/(?:[+\-−]\s?)?\d[\d\s.]*(?:,\d+)?\s?(?:k€|M€|€|euros?\b)/g;
+function privMask(root){if(!PRIV||!root)return;
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode&&n.parentNode.nodeName;return p==='TEXTAREA'||p==='SCRIPT'||p==='STYLE'?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}});
+ const L=[];while(w.nextNode())L.push(w.currentNode);
+ L.forEach(n=>{const t=n.nodeValue;if(/\d/.test(t)&&/€|euro/i.test(t)){const u=t.replace(PRIVRE,MASK+' €');if(u!==t)n.nodeValue=u}})}
+function updEye(){const b=document.getElementById('eyeb');if(!b)return;const l=PRIV?'Afficher les montants':'Masquer les montants';
+ b.innerHTML=ico(PRIV?'eyeoff':'eye',18);b.classList.toggle('on',PRIV);b.setAttribute('aria-pressed',PRIV?'true':'false');b.setAttribute('aria-label',l);b.title=l}
+function togglePriv(){PRIV=!PRIV;UI.priv=PRIV;try{localStorage.setItem(UIK,JSON.stringify(UI))}catch(e){}
+ document.documentElement.classList.toggle('priv',PRIV);render();if(sh)sheetDraw();toast(PRIV?'Montants masqués':'Montants affichés')}
+document.documentElement.classList.toggle('priv',PRIV);
+/* Les demandes copiées ou envoyées à l'IA gardent toujours les vrais chiffres */
+const rawFmt=f=>function(){const p=PRIV;PRIV=false;try{return f.apply(this,arguments)}finally{PRIV=p}};
+aiPrompt=rawFmt(aiPrompt);quotesAsk=rawFmt(quotesAsk);promptText=rawFmt(promptText);nlCodes=rawFmt(nlCodes);
+
 /* ============ Web app : mode installé et stockage persistant ============ */
 let PERSIST='na';
 try{if(navigator.storage&&navigator.storage.persist){PERSIST=null;
@@ -1337,8 +1359,8 @@ const TYPES=[['buy','Achat'],['sell','Vente'],['hold','Avoir existant'],['deposi
 const tLabel=t=>t==='price'?'Cours':(TYPES.find(x=>x[0]===t)||[0,t])[1];
 const T_ICON={buy:'plus',sell:'swap',hold:'target',deposit:'plus',withdraw:'arrow',div:'check'};
 const ymd=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const eur2=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:2}).format(Number.isFinite(n)?n:0);
-const fmtQty=q=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:8}).format(q||0);
+const eur2=n=>PRIV?MASK+' €':new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:2}).format(Number.isFinite(n)?n:0);
+const fmtQty=q=>PRIV?'•••':new Intl.NumberFormat('fr-FR',{maximumFractionDigits:8}).format(q||0);
 const fmtIn=(v,k)=>String(+Number(v).toFixed(k==='qty'?8:k==='price'?4:2)).replace('.',',');
 const fdate=d=>{const x=new Date(d+'T12:00:00');return x.toLocaleDateString('fr-FR',{day:'numeric',month:'short',...(x.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})};
 const r2=x=>Math.round(x*100)/100;
@@ -1455,7 +1477,7 @@ function sheetDraw(){
  const w=document.getElementById('sheetw'),old=w.querySelector('.sheet'),sc=old?old.scrollTop:0;
  const body=sh.mode==='supnew'?supNewBody():sh.mode==='guide'?guideBody():sh.mode==='prices'?pricesBody():sh.mode==='ai'?aiBody():sh.mode==='onb'?onbBody():sh.mode==='nl'?nlBody():sh.picking?(sh.nf?nfBody():pickBody()):formBody();
  w.innerHTML=`<div class="sheet"${old?' style="animation:none"':''}><div class="grab"></div>${body}</div>`;
- const n=w.querySelector('.sheet');if(n){n.scrollTop=sc;n.classList.toggle('full',n.scrollHeight>=window.innerHeight*.8)}
+ const n=w.querySelector('.sheet');if(n){n.scrollTop=sc;n.classList.toggle('full',n.scrollHeight>=window.innerHeight*.8);privMask(n)}
 }
 const curAcc=()=>sh&&sh.acc?S.accounts.find(a=>a.id===sh.acc):null;
 const isPosType=()=>['buy','sell','hold'].includes(sh.type);
